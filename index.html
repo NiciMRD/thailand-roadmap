@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thailand Roadmap 3D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#06343e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thailand">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#06343e;--panel:rgba(6,40,48,.82);--ink:#fdf3e1;--mute:#a9c9c9;--line:rgba(253,243,225,.16);--coral:#ff5a36;--sun:#ffd23f;--foam:#fff6e4;--sand:#f6e7c5;--lagoon:#36c6cc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#map{position:absolute;inset:0}
+.disp{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em}
+button{font:inherit;color:inherit}
+#panel{position:absolute;left:16px;top:16px;bottom:16px;width:380px;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;z-index:5;overflow:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1)}
+#panel.closed{transform:translateX(calc(-100% - 24px))}
+.ph{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.ph h1{margin:0;font-size:34px;line-height:1}
+.ph h1 span{color:var(--coral)}
+.ph p{margin:6px 0 12px;color:var(--mute);font-size:14px}
+.tix{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tik{background:var(--sand);color:#173238;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.3}
+.tik b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:16px}
+#list{flex:1;overflow-y:auto;padding:8px 10px 16px;scrollbar-width:thin}
+.stop{border-radius:16px;margin:4px 0;transition:background .2s}
+.stop.on{background:rgba(255,255,255,.07)}
+.sh{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.sh img,.sh .ph0{width:62px;height:62px;border-radius:12px;object-fit:cover;background:#0b5563}
+.sh .d{color:var(--sun);font-weight:600;font-size:13px;white-space:nowrap}
+.sh h3{margin:0;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:19px;line-height:1.15}
+.sh .h{color:var(--mute);font-size:13px}
+.n{padding:2px 8px;border-radius:99px;background:var(--coral);color:#fff;font-weight:600;font-size:12px;white-space:nowrap}
+.spots{display:none;padding:0 10px 10px}
+.stop.on .spots{display:block}
+.sp{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.sp:hover{background:rgba(255,255,255,.08)}
+.sp i{flex:none;width:38px;height:38px;border-radius:50%;background:#0b5563 center/cover;border:2px solid var(--foam)}
+.sp span{font-size:14px;line-height:1.25}
+.sp small{display:block;color:var(--mute);font-size:12px}
+.go{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 38px;color:var(--mute);font-size:13px}
+.go svg{flex:none;width:16px;height:16px}
+.gap{color:var(--coral)}
+.pf{padding:10px 18px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--mute)}
+#ctl{position:absolute;right:16px;top:16px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.seg{display:flex;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px;min-height:36px}
+.seg button.on{background:var(--foam);color:#173238}
+.chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:420px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px);border-radius:99px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:500;min-height:36px}
+.chip::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip.off{opacity:.45}
+.chip.off::before{background:transparent;border:2px solid var(--c)}
+#play{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;border:0;border-radius:99px;background:var(--coral);color:#fff;padding:0 24px;min-height:52px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#play svg{width:20px;height:20px}
+#play:hover{background:#ff7350}
+#tog{position:absolute;left:16px;top:16px;z-index:6;display:none;border:0;border-radius:14px;background:var(--panel);backdrop-filter:blur(12px);padding:0 16px;min-height:44px;font-weight:600;cursor:pointer;border:1px solid var(--line)}
+#panel.closed~#tog{display:block}
+.x{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;font-size:18px;line-height:1}
+#cap{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:4;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;white-space:nowrap}
+#cap b{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:18px;display:block}
+#cap.on{opacity:1}
+.mk-stop{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.mk-stop.below{flex-direction:column-reverse}
+.mk-stop .lb{background:var(--foam);color:#173238;border-radius:10px;padding:4px 10px;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mk-stop .lb small{display:block;font:500 11px Inter;color:#41605f;text-align:center}
+.mk-stop .pin{width:3px;height:16px;background:var(--foam)}
+.mk-stop .dt{width:14px;height:14px;border-radius:50%;background:var(--coral);border:3px solid var(--foam)}
+.mk-hotel{display:flex;align-items:center;gap:6px;background:var(--coral);color:#fff;border:2px solid var(--foam);border-radius:99px;padding:4px 10px 4px 5px;font-weight:600;font-size:12px;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.mk-hotel svg{width:18px;height:18px;background:#fff;color:var(--coral);border-radius:50%;padding:2px}
+.mk-spot{width:44px;height:44px;border-radius:50%;border:3px solid var(--foam);background:#0b5563 center/cover;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;display:grid;place-items:center;transition:transform .2s}
+.mk-spot:hover{transform:scale(1.15)}
+.mk-spot svg{width:20px;height:20px;color:var(--foam)}
+.mk-spot.beach{border-color:var(--lagoon)}
+.mk-spot.act{border-color:var(--sun)}
+.mk-spot.night{border-color:#ff8fc8}
+.zoomhide{display:none!important}
+.maplibregl-popup-content{padding:0;border-radius:18px;overflow:hidden;background:#fffaf0;color:#173238;box-shadow:0 18px 50px rgba(0,0,0,.45);width:300px}
+.maplibregl-popup-tip{border-top-color:#fffaf0!important;border-bottom-color:#fffaf0!important}
+.maplibregl-popup-close-button{width:32px;height:32px;font-size:20px;color:#fff;background:rgba(0,0,0,.35);border-radius:50%;right:8px;top:8px}
+.card img{display:block;width:100%;height:170px;object-fit:cover}
+.card .noimg{height:90px;background:linear-gradient(135deg,var(--lagoon),#0b6f80)}
+.card .cb{padding:12px 16px 14px}
+.card .tg{font-size:11px;font-weight:600;color:#c2462a}
+.card h4{margin:2px 0 4px;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:20px;line-height:1.15}
+.card p{margin:0 0 8px;font-size:13.5px;line-height:1.45;color:#2d4a4c}
+.card a{color:#c2462a;font-weight:600;font-size:13px;text-decoration:none}
+.card .sym{font-size:11px;color:#7a8f8f;margin-top:6px}
+.maplibregl-ctrl-attrib{font-size:10px}
+@media(max-width:760px){
+ #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46%;border-radius:22px 22px 0 0}
+ #panel.closed{transform:translateY(100%)}
+ #ctl{top:10px;right:10px}.chips{max-width:260px}
+ #play{bottom:calc(46% + 14px);min-height:46px;font-size:15px}
+ #panel.closed~#play{bottom:24px}
+ #tog{top:auto;bottom:24px;left:16px}
+ .ph h1{font-size:26px}.tix{display:none}
+ #cap{top:auto;bottom:calc(46% + 74px)}
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <div class="ph">
+    <h1 class="disp">Thailand <span>Roadmap</span></h1>
+    <p>11.12.2026 bis 07.01.2027, 28 Tage, Silvester auf Ko Pha-ngan</p>
+    <div class="tix">
+      <div class="tik">Hin, Fr 11.12.<b>FRA → BKK</b>22:05 → 19:25 (Sa)</div>
+      <div class="tik">Zurück, Do 07.01.<b>BKK → FRA</b>Abflug 03:00</div>
+    </div>
+    <button class="x" id="close" aria-label="Panel schließen">×</button>
+  </div>
+  <div id="list"></div>
+  <div class="pf">Karte: Esri World Imagery, Höhen: Mapzen Terrarium (AWS). Fotos: Freepik über Magnific, „Symbolbild“ = typische Szene, nicht der exakte Ort.</div>
+</aside>
+<button id="tog">☰ Reiseplan</button>
+<div id="ctl">
+  <div class="seg" id="base"><button data-b="sat" class="on">Satellit</button><button data-b="map">Karte</button><button data-b="3d" class="on" id="b3d">3D</button></div>
+  <div class="chips" id="chips">
+    <button class="chip" data-l="route" style="--c:#ff5a36">Route</button>
+    <button class="chip" data-l="hotel" style="--c:#fff6e4">Hotels</button>
+    <button class="chip" data-l="beach" style="--c:#36c6cc">Strände</button>
+    <button class="chip" data-l="act" style="--c:#ffd23f">Aktivitäten</button>
+    <button class="chip" data-l="night" style="--c:#ff8fc8">Abends</button>
+  </div>
+</div>
+<div id="cap"></div>
+<button id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Tour abspielen</span></button>
+<script>
+{
+const IMG=s=>'https://img.magnific.com/free-photo/'+s+'.jpg';
+const ic={
+ bed:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18v-8h2v4h6V8h7a3 3 0 0 1 3 3v7h-2v-2H5v2Zm4.5-5A2.5 2.5 0 1 1 10 10.5 2.5 2.5 0 0 1 7.5 13Z"/></svg>',
+ road:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 16V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9a2 2 0 0 1-1 1.7V19a1 1 0 0 1-2 0v-1H7v1a1 1 0 0 1-2 0v-1.3A2 2 0 0 1 4 16Zm2-8v4h12V8Z"/></svg>',
+ boat:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3h2v3h4l1 5 3 1-3 6H6l-3-6 3-1 1-5h4Zm-2 5-.6 3H16l-.6-3Z"/></svg>',
+ fly:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.6 6 6.4.5-4.9 4.2 1.5 6.3L12 16.6 6.4 20l1.5-6.3L3 9.5 9.4 9Z"/></svg>'
+};
+const STOPS=[
+ {id:'bkk1',name:'Bangkok',d:'12.–15.12.',n:3,c:[100.5055,13.7615],z:13.2,img:IMG('loha-prasat-iron-castle-monastery-wat-ratchanatdaram-temple-ratchadamnoen-avenue-morning-bangkok-thailand_554837-791'),
+  hotel:{name:'Pranakorn Heritage Hotel',c:[100.5055,13.7615],t:'Prachathipatai Rd, Altstadt Phra Nakhon. Pool, Garten, 5 Min. Fahrt zum Grand Palace und zur Khao San Road.',img:IMG('loha-prasat-iron-castle-monastery-wat-ratchanatdaram-temple-ratchadamnoen-avenue-morning-bangkok-thailand_554837-791'),cap:'Loha Prasat, rund 1 km vom Hotel'},
+  spots:[
+   {k:'act',name:'Wat Arun',c:[100.4889,13.7437],t:'Tempel der Morgenröte am Chao Phraya. Am schönsten zum Sonnenuntergang vom Ufer gegenüber.',img:IMG('wat-arun-ratchawararam-temple-dawn-five-pagodas-twilight-famous-tourist-destination-bangkok-thailand_554837-771')},
+   {k:'act',name:'Grand Palace & Wat Phra Kaew',c:[100.4913,13.7500],t:'Königspalast mit dem Smaragd-Buddha. Früh hin, Schultern und Knie bedeckt.',img:IMG('wat-phra-kaew-temple-emerald-buddha-grand-palace-bangkok_554837-434')},
+   {k:'act',name:'Golden Mount (Wat Saket)',c:[100.5066,13.7538],t:'Tempel auf dem Hügel, 344 Stufen, 360°-Blick über die Altstadt. Zu Fuß vom Hotel.',img:IMG('golden-mountain-ancient-pagoda-wat-saket-temple-bangkok-thailand_554837-472')},
+   {k:'night',name:'Khao San Road',c:[100.4974,13.7589],t:'Backpacker-Meile mit Streetfood und Bars, wenige Minuten vom Hotel.'},
+   {k:'night',name:'Chinatown (Yaowarat)',c:[100.5098,13.7400],t:'Abends Streetfood-Paradies: Garnelen, Mango Sticky Rice, Neonschilder.'},
+   {k:'night',name:'Tichuca Rooftop Bar',c:[100.5848,13.7230],t:'Rooftop-Bar mit leuchtendem Baum-Kunstwerk, eure Wunschliste. Reservieren lohnt sich.'}
+  ]},
+ {id:'chang',name:'Ko Chang',d:'15.–19.12.',n:4,c:[102.3,12.04],z:11.4,img:IMG('beautiful-beach-view-koh-chang-island-seascape-trad-province-eastern-thailand-blue-sky-background_1150-10252'),
+  hotel:{name:'Mercure Koh Chang Hideaway',c:[102.2983,11.9883],t:'Direkt an der Bai Lan Bay im Süden, eigener Strandabschnitt, Pool und Spa. 3 km bis Bang Bao.',img:IMG('beautiful-beach-view-koh-chang-island-seascape-trad-province-eastern-thailand-blue-sky-background_1150-10252'),cap:'Küste von Ko Chang'},
+  spots:[
+   {k:'beach',name:'Lonely Beach',c:[102.2735,12.0160],t:'Entspannte Backpacker-Bucht nördlich vom Hotel, Strandbars und Sunset.',img:IMG('beautiful-beach-view-koh-chang-island-seascape-trad-province-eastern-thailand-blue-sky-background_1150-10260'),sym:1},
+   {k:'beach',name:'White Sand Beach',c:[102.2745,12.1390],t:'Längster Strand der Insel, gut zum Schwimmen und für Abendessen im Sand.',img:IMG('beautiful-beach-view-koh-chang-island-seascape-trad-province-eastern-thailand-blue-sky-background_1150-10262'),sym:1},
+   {k:'act',name:'Bang Bao Fischerdorf',c:[102.3125,11.9705],t:'Pfahldorf auf Stelzen, frischer Fisch, Start der Schnorcheltouren zu den Südinseln.',img:IMG('beautiful-beach-view-koh-chang-island-tour-boat-tourists-seascape-trad-province-eastern-thailand-blue-sky-background_1150-10247'),sym:1},
+   {k:'act',name:'Klong Plu Wasserfall',c:[102.3010,12.0870],t:'Dreistufiger Wasserfall im Nationalpark mit Badebecken, kurzer Dschungelweg.'},
+   {k:'act',name:'Schnorcheltour Ko Rang',c:[102.38,11.80],t:'Ganztagestour ab Bang Bao zu den Riffen des Marine-Nationalparks.'}
+  ]},
+ {id:'kood',name:'Ko Kood',d:'19.–22.12.',n:3,c:[102.56,11.66],z:11.6,img:IMG('aerial-shot-tropical-island_1232-1556'),
+  hotel:{name:'Unterkunft Ko Kood',c:[102.555,11.665],t:'Tambon Ko Kut. Genaue Lage noch eintragen.',img:IMG('aerial-shot-tropical-island_1232-1556'),cap:'Symbolbild',open:1},
+  spots:[
+   {k:'beach',name:'Ao Tapao',c:[102.533,11.694],t:'Ruhiger Strand im Westen mit Steg, klares Wasser, kaum Menschen.',img:IMG('beautiful-aerial-view-beach_74190-6862'),sym:1},
+   {k:'beach',name:'Klong Chao Beach',c:[102.548,11.641],t:'Weißer Sand an der Mündung des Klong Chao, Kajak flussaufwärts möglich.',img:IMG('aerial-view-beautiful-tropical-beach_74190-6866'),sym:1},
+   {k:'act',name:'Klong Chao Wasserfall',c:[102.566,11.648],t:'Bekanntester Wasserfall der Insel, Badebecken unter dem Fall.'},
+   {k:'act',name:'Makkha-Baum',c:[102.585,11.663],t:'Riesiger, uralter Baum im Inselinneren, kurzer Waldweg.'},
+   {k:'beach',name:'Ao Phrao',c:[102.553,11.598],t:'Lange, einsame Bucht im Süden, perfekt für Sunset.'}
+  ]},
+ {id:'bkk2',name:'Bangkok',d:'22.–23.12.',n:1,c:[100.5055,13.7615],z:12.5,img:IMG('wat-arun-temple-dawn-twilight-bangkok-thailand_554837-530'),note:'Zwischenstopp vor dem Flug nach Samui'},
+ {id:'samui',name:'Koh Samui',d:'23.–28.12.',n:5,c:[100.0,9.52],z:11,img:IMG('aerial-view-beautiful-tropical-beach-sea-with-palm-other-tree-koh-samui-island_74190-1048'),
+  hotel:{name:'Unterkunft Ang Thong',c:[99.945,9.545],t:'Tambon Ang Thong an der Westküste bei Nathon: ruhig, Sonnenuntergänge über dem Meer, Fährhafen nah.',img:IMG('beautiful-outdoor-tropical-beach-sea-around-samui-island-with-coconut-palm-tree_74190-9031'),cap:'Strand auf Koh Samui'},
+  spots:[
+   {k:'act',name:'Ang Thong Marine Park',c:[99.67,9.63],t:'42 Inseln, Kajak und Aussichtspunkt mit Blick auf die Lagune. Tagestour ab Nathon, das Highlight.',img:IMG('aerial-view-tropical-coastline-with-coral-reefs-small-islands_1308-189434'),sym:1},
+   {k:'act',name:'Big Buddha (Wat Phra Yai)',c:[100.0602,9.5714],t:'12 m hoher goldener Buddha auf einer kleinen Insel im Nordosten.',img:IMG('famous-historic-statue-buddha-touching-sky-wat-phra-yai-temple-thailand_181624-10686')},
+   {k:'beach',name:'Lamai & Hin Ta Hin Yai',c:[100.0500,9.4470],t:'Lebhafter Strand plus die berühmten Großvater-Großmutter-Felsen.',img:IMG('aerial-view-seashore-near-lamai-beach-koh-samui-thailand_335224-1385')},
+   {k:'night',name:'Fisherman’s Village Bophut',c:[100.0270,9.5605],t:'Freitags Walking Street, Strandrestaurants mit Lichterketten.'},
+   {k:'beach',name:'Lipa Noi',c:[99.935,9.500],t:'Flacher, ruhiger Strand nahe eurer Ecke, bester Sunset-Spot der Insel.',img:IMG('aerial-view-beautiful-tropical-beach-sea-with-palm-other-tree-koh-samui-island_74190-1053'),sym:1}
+  ]},
+ {id:'phangan',name:'Ko Pha-ngan',d:'28.12.–03.01.',n:6,c:[100.03,9.74],z:11.2,img:IMG('aerial-view-beautiful-tropical-beach_74190-6869'),note:'Silvester',
+  hotel:{name:'Unterkunft Ko Pha-ngan',c:[99.99,9.712],t:'Lage noch eintragen. Pin steht vorerst am Fährhafen Thong Sala.',img:IMG('beautiful-tropical-beach-sea-ocean-with-coconut-other-tree-around-white-cloud-blue-sky_74190-13677'),cap:'Symbolbild',open:1},
+  spots:[
+   {k:'night',name:'Haad Rin, Silvester',c:[100.0645,9.6765],t:'Riesige Strandparty zum Jahreswechsel am Sunrise Beach. Taxi-Boot oder Songthaew früh organisieren.'},
+   {k:'beach',name:'Bottle Beach',c:[100.0615,9.7975],t:'Abgelegene Bucht im Norden, nur per Longtail-Boot oder Wanderung. Traumhaft ruhig.',img:IMG('beautiful-aerial-view-beach_74190-6836'),sym:1},
+   {k:'beach',name:'Thong Nai Pan',c:[100.0830,9.7700],t:'Zwei geschwungene Buchten im Nordosten, türkis und geschützt.',img:IMG('aerial-view-beautiful-beach-sea-with-coconut-palm-tree_74190-2164'),sym:1},
+   {k:'night',name:'Zen Beach Sri Thanu',c:[99.9650,9.7560],t:'Hippie-Sunset-Strand im Westen, Trommeln und Feuerjonglage.'},
+   {k:'act',name:'Phaeng Wasserfall & Viewpoint',c:[100.0175,9.7395],t:'Nationalpark mit Wasserfall und Aussichtspunkt über die Westküste.'}
+  ]},
+ {id:'gap',gap:1,name:'Nacht offen',d:'03.–04.01.',n:1,c:[99.99,9.712],z:10,note:'Auf Ko Pha-ngan verlängern oder schon am 03.01. nach Krabi'},
+ {id:'krabi',name:'Krabi',d:'04.–06.01.',n:2,c:[98.83,8.03],z:11.2,img:IMG('aerial-view-railay-beach-krabi-thailand_335224-1180'),
+  hotel:{name:'Unterkunft Krabi',c:[98.8210,8.0350],t:'Noch offen. Tipp: Ao Nang als Basis, Longtails nach Railay fahren direkt ab Strand.',img:IMG('long-tail-boat-tropical-beach-krabi-thailand_1150-10306'),cap:'Longtail-Boot, Krabi',open:1},
+  spots:[
+   {k:'beach',name:'Railay Beach',c:[98.8375,8.0112],t:'Halbinsel nur per Boot erreichbar, Kalksteinfelsen, Kletterer, Sunset an Railay West.',img:IMG('aerial-view-railay-beach-krabi-thailand_335224-1180')},
+   {k:'beach',name:'Phra Nang Cave Beach',c:[98.8390,8.0060],t:'Einer der schönsten Strände Thailands, Longtails im türkisen Wasser.',img:IMG('long-tail-boat-turquoise-crystal-clear-sea-water-with-limestone-cliff-mountain-phra-nang-beach-krabi-thailand_554837-867')},
+   {k:'act',name:'Hong Islands',c:[98.676,8.078],t:'Lagune im Inneren einer Insel, Kajak und Viewpoint. Halbtagestour.',img:IMG('aerial-view-koh-hong-island-krabi-thailand_335224-1378')},
+   {k:'act',name:'4-Islands-Tour (Ko Poda)',c:[98.809,7.968],t:'Poda, Chicken Island, Tup und Phra Nang an einem Tag, Sandbank bei Ebbe.',img:IMG('aerial-view-poda-island-krabi-thailand_335224-1196')},
+   {k:'act',name:'Tiger Cave Temple',c:[98.9230,8.1265],t:'1.260 Stufen zum Gipfel-Buddha, 360°-Blick. Früh morgens starten.'},
+   {k:'act',name:'Emerald Pool',c:[99.267,7.924],t:'Smaragdgrüner Naturpool im Regenwald, etwa 1 Std. Fahrt.',img:IMG('beautiful-crystal-clear-emerald-pool-famous-natural-swimming-place-tourist-destination-krabi-thailand_554837-601')}
+  ]},
+ {id:'bkk3',name:'Bangkok',d:'06.01.',n:0,c:[100.5055,13.7615],z:11,img:IMG('wat-arun-temple-twilight-bangkok-thailand_335224-772'),note:'Tageszimmer, gegen Mitternacht zum Flughafen. Abflug 03:00.'}
+];
+const LEGS=[
+ {m:'road',g:'t1',t:'Di 15.12., 09:00 Privat-Shuttle nach Trat',c:[[100.5055,13.7615],[100.60,13.72],[100.78,13.66],[100.98,13.40],[101.10,13.10],[101.30,12.80],[101.70,12.69],[102.10,12.61],[102.30,12.42],[102.39,12.18]]},
+ {m:'boat',g:'t1',t:'Fähre Laem Ngop → Ko Chang',c:[[102.39,12.18],[102.365,12.17],[102.335,12.155]]},
+ {m:'road',g:'t1',t:'Transfer zum Hotel',c:[[102.335,12.155],[102.30,12.135],[102.275,12.06],[102.28,12.00],[102.2983,11.9883]]},
+ {m:'boat',g:'t2',t:'Sa 19.12. Speedboot nach Ko Kood',c:[[102.312,11.970],[102.36,11.88],[102.45,11.78],[102.53,11.70],[102.555,11.665]]},
+ {m:'boat',g:'t3',t:'Di 22.12. Boot zurück nach Ko Chang',c:[[102.555,11.665],[102.50,11.70],[102.40,11.82],[102.33,11.95],[102.312,11.970]]},
+ {m:'road',g:'t3',t:'Shuttle Ko Chang → Bangkok (inkl. Fähre)',c:[[102.312,11.970],[102.30,12.00],[102.278,12.06],[102.30,12.135],[102.335,12.155],[102.39,12.18],[102.32,12.43],[102.12,12.63],[101.70,12.71],[101.30,12.82],[101.12,13.10],[100.99,13.42],[100.79,13.68],[100.5055,13.7615]]},
+ {m:'fly',g:'t4',t:'Mi 23.12. Flug Bangkok → Koh Samui',a:[[100.747,13.690],[100.062,9.548]]},
+ {m:'road',g:'t4',t:'Flughafen → Unterkunft',c:[[100.062,9.548],[100.0,9.56],[99.945,9.545]]},
+ {m:'boat',g:'t5',t:'Mo 28.12. Fähre Nathon → Thong Sala',c:[[99.933,9.535],[99.95,9.62],[99.975,9.69],[99.99,9.712]]},
+ {m:'boat',g:'t6',t:'Fähre Thong Sala → Donsak',open:1,c:[[99.99,9.712],[99.90,9.60],[99.80,9.47],[99.695,9.335]]},
+ {m:'road',g:'t6',t:'Bus Donsak → Krabi',open:1,c:[[99.695,9.335],[99.55,9.15],[99.33,8.95],[99.15,8.60],[98.95,8.15],[98.821,8.035]]},
+ {m:'fly',g:'t7',t:'Mi 06.01. Krabi → Bangkok (Weg offen)',open:1,a:[[98.986,8.099],[100.601,13.913]]}
+];
+const GAPS={t1:'bkk1>chang',t2:'chang>kood',t3:'kood>bkk2',t4:'bkk2>samui',t5:'samui>phangan',t6:'gap>krabi',t7:'krabi>bkk3'};
+const arc=(a,b,h)=>{const pts=[];const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);for(let i=0;i<=64;i++){const t=i/64;const off=Math.sin(Math.PI*t)*L*h;pts.push([a[0]+dx*t+(-dy/L)*off,a[1]+dy*t+(dx/L)*off]);}return pts};
+LEGS.forEach(l=>{if(l.a)l.c=arc(l.a[0],l.a[1],l.g==='t4'?-.18:.14)});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const style={version:8,
+ sources:{
+  sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Esri, Maxar, Earthstar Geographics'},
+  ref:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19},
+  topo:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Esri'},
+  dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:14,attribution:'Mapzen Terrarium (AWS)'}
+ },
+ layers:[
+  {id:'bg',type:'background',paint:{'background-color':'#0b4a57'}},
+  {id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}},
+  {id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.15,'raster-contrast':.08}},
+  {id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.35,'hillshade-shadow-color':'#06343e'}},
+  {id:'ref',type:'raster',source:'ref',paint:{'raster-opacity':.85}}
+ ]};
+const map=new maplibregl.Map({container:'map',style,center:[100.6,10.9],zoom:5.6,pitch:45,bearing:-12,maxPitch:80,attributionControl:{compact:true}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+const overview=d=>{const m=innerWidth<760;map.fitBounds([[98.6,7.8],[102.7,13.95]],{padding:m?{top:130,bottom:Math.round(innerHeight*.46)+70,left:24,right:24}:{left:430,right:80,top:70,bottom:110},pitch:45,bearing:-12,duration:d||0})};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col={road:'#ff5a36',boat:'#fff6e4',fly:'#ffd23f'};
+let inited=0;const init=()=>{if(inited)return;inited=1;overview(0);
+ try{map.setTerrain({source:'dem',exaggeration:1.6})}catch(e){}
+ try{map.setSky&&map.setSky({'sky-color':'#7ec8e3','horizon-color':'#ffe2bd','fog-color':'#cfeff2','sky-horizon-blend':.6,'horizon-fog-blend':.5,'fog-ground-blend':.2})}catch(e){}
+ LEGS.forEach((l,i)=>{
+  map.addSource('leg'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:reduce?l.c:[l.c[0],l.c[0]]}}});
+  map.addLayer({id:'glow'+i,type:'line',source:'leg'+i,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col[l.m],'line-width':14,'line-opacity':.22,'line-blur':8}});
+  const p={'line-color':col[l.m],'line-width':l.m==='boat'?3.5:4.5,'line-opacity':l.open?.75:1};
+  if(l.m==='boat')p['line-dasharray']=[2,1.6];
+  if(l.m==='fly')p['line-dasharray']=[.1,2.2];
+  map.addLayer({id:'line'+i,type:'line',source:'leg'+i,layout:{'line-cap':'round','line-join':'round'},paint:p});
+ });
+ buildMarkers();
+ if(!reduce)drawAll();
+};
+map.on('style.load',init);map.on('load',init);
+let drawToken=0;
+function drawLeg(i,dur,tok){return new Promise(res=>{const l=LEGS[i],src=map.getSource('leg'+i);const c=l.c;const seg=[0];for(let k=1;k<c.length;k++)seg.push(seg[k-1]+Math.hypot(c[k][0]-c[k-1][0],c[k][1]-c[k-1][1]));const tot=seg[seg.length-1];const t0=performance.now();
+ const step=now=>{if(tok!==drawToken)return res();const f=Math.min(1,(now-t0)/dur);const e=f<.5?2*f*f:1-((-2*f+2)**2)/2;const d=e*tot;let k=1;while(k<seg.length-1&&seg[k]<d)k++;const r=(d-seg[k-1])/((seg[k]-seg[k-1])||1);const pt=[c[k-1][0]+(c[k][0]-c[k-1][0])*r,c[k-1][1]+(c[k][1]-c[k-1][1])*r];src.setData({type:'Feature',geometry:{type:'LineString',coordinates:c.slice(0,k).concat([pt])}});if(f<1)requestAnimationFrame(step);else res();};requestAnimationFrame(step);});}
+async function drawAll(){const tok=++drawToken;LEGS.forEach((l,i)=>map.getSource('leg'+i).setData({type:'Feature',geometry:{type:'LineString',coordinates:[l.c[0],l.c[0]]}}));for(let i=0;i<LEGS.length;i++){if(tok!==drawToken)return;await drawLeg(i,LEGS[i].m==='fly'?1100:700,tok);}}
+const MK=[];const popup=new maplibregl.Popup({offset:28,maxWidth:'320px',closeOnClick:true});
+function card(o,tag){return '<div class="card">'+(o.img?'<img src="'+esc(o.img)+'" alt="'+esc(o.name)+'" loading="lazy">':'<div class="noimg"></div>')+'<div class="cb"><div class="tg">'+esc(tag)+'</div><h4>'+esc(o.name)+'</h4><p>'+esc(o.t)+'</p><a href="https://www.google.com/maps/search/?api=1&query='+o.c[1]+','+o.c[0]+'" target="_blank" rel="noopener">In Google Maps öffnen →</a>'+(o.sym||o.cap?'<div class="sym">'+esc(o.cap||'Symbolbild')+'</div>':'')+'</div></div>'}
+function openCard(o,tag){popup.setLngLat(o.c).setHTML(card(o,tag)).addTo(map)}
+const TAG={beach:'Strand',act:'Aktivität',night:'Abends',hotel:'Unterkunft'};
+function buildMarkers(){
+ const seen={};
+ STOPS.forEach(s=>{
+  if(!s.gap&&!seen[s.name]){seen[s.name]=1;const all=STOPS.filter(x=>x.name===s.name).map(x=>x.d).join(' · ');
+   const below=s.id==='kood'||s.id==='samui';
+   const el=document.createElement('div');el.className='mk-stop'+(below?' below':'');el.innerHTML='<div class="lb">'+esc(s.name)+'<small>'+esc(all)+'</small></div><div class="pin"></div><div class="dt"></div>';
+   el.addEventListener('click',()=>selectStop(s.id));
+   MK.push({k:'stop',m:new maplibregl.Marker({element:el,anchor:below?'top':'bottom'}).setLngLat(s.c).addTo(map)});}
+  if(s.hotel){const h=s.hotel;const el=document.createElement('div');el.className='mk-hotel';el.innerHTML=ic.bed+esc(h.name);el.addEventListener('click',e=>{e.stopPropagation();openCard(h,'Unterkunft · '+s.d)});
+   MK.push({k:'hotel',m:new maplibregl.Marker({element:el,anchor:'left',offset:[-14,0]}).setLngLat(h.c).addTo(map)});}
+  (s.spots||[]).forEach(p=>{const el=document.createElement('div');el.className='mk-spot '+p.k;if(p.img)el.style.backgroundImage='url("'+p.img+'")';else el.innerHTML=ic.star;el.title=p.name;el.addEventListener('click',e=>{e.stopPropagation();openCard(p,TAG[p.k])});
+   MK.push({k:p.k,m:new maplibregl.Marker({element:el}).setLngLat(p.c).addTo(map)});});
+ });
+ map.on('zoom',vis);vis();
+}
+const ON={route:1,hotel:1,beach:1,act:1,night:1};
+function vis(){const z=map.getZoom();MK.forEach(o=>{const el=o.m.getElement();let show=o.k==='stop'?z<9.6:(ON[o.k]&&z>=8.6);el.classList.toggle('zoomhide',!show)});
+ LEGS.forEach((l,i)=>{['glow','line'].forEach(p=>map.getLayer(p+i)&&map.setLayoutProperty(p+i,'visibility',ON.route?'visible':'none'))});}
+const list=document.getElementById('list');
+const legsOf=g=>LEGS.filter(l=>l.g===g);
+let html='';
+STOPS.forEach(s=>{
+ html+='<div class="stop" id="st-'+s.id+'"><button class="sh" data-s="'+s.id+'">'+(s.img?'<img src="'+esc(s.img)+'" alt="" loading="lazy">':'<div class="ph0"></div>')+'<div><div class="d'+(s.gap?' gap':'')+'">'+esc(s.d)+'</div><h3'+(s.gap?' class="gap"':'')+'>'+esc(s.name)+'</h3><div class="h">'+esc(s.hotel?s.hotel.name:(s.note||''))+'</div></div>'+(s.n?'<span class="n">'+s.n+' N.</span>':'')+'</button>';
+ if(s.spots){html+='<div class="spots">'+(s.hotel?'<button class="sp" data-h="'+s.id+'"><i style="background-image:url(&quot;'+esc(s.hotel.img||'')+'&quot;);border-color:#ff5a36"></i><span>'+esc(s.hotel.name)+'<small>Unterkunft</small></span></button>':'')+s.spots.map((p,j)=>'<button class="sp" data-p="'+s.id+':'+j+'"><i style="'+(p.img?'background-image:url(&quot;'+esc(p.img)+'&quot;)':'')+'"></i><span>'+esc(p.name)+'<small>'+TAG[p.k]+'</small></span></button>').join('')+'</div>';}
+ html+='</div>';
+ const g=Object.keys(GAPS).find(k=>GAPS[k].split('>')[0]===s.id);
+ if(g)legsOf(g).forEach(l=>{html+='<div class="go">'+ic[l.m]+esc(l.t)+'</div>'});
+});
+list.innerHTML=html;
+function selectStop(id,fast){const s=STOPS.find(x=>x.id===id);document.querySelectorAll('.stop').forEach(e=>e.classList.toggle('on',e.id==='st-'+id));popup.remove();
+ map.flyTo({center:s.c,zoom:s.z,pitch:62,bearing:(Math.random()*50-25),duration:reduce?0:(fast||3200),essential:true});
+ const el=document.getElementById('st-'+id);el&&el.scrollIntoView({block:'nearest',behavior:'smooth'});}
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stopTour();
+ if(b.dataset.s)selectStop(b.dataset.s);
+ if(b.dataset.h){const s=STOPS.find(x=>x.id===b.dataset.h);map.flyTo({center:s.hotel.c,zoom:Math.max(map.getZoom(),13),pitch:60,duration:1800});openCard(s.hotel,'Unterkunft · '+s.d)}
+ if(b.dataset.p){const[id,j]=b.dataset.p.split(':');const s=STOPS.find(x=>x.id===id),p=s.spots[+j];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),13.5),pitch:60,duration:1800});openCard(p,TAG[p.k])}
+});
+document.getElementById('base').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
+ if(k==='3d'){const on=!b.classList.contains('on');b.classList.toggle('on',on);map.setTerrain(on?{source:'dem',exaggeration:1.6}:null);map.easeTo({pitch:on?60:0,duration:900});return}
+ document.querySelectorAll('#base [data-b=sat],#base [data-b=map]').forEach(x=>x.classList.toggle('on',x===b));
+ map.setLayoutProperty('sat','visibility',k==='sat'?'visible':'none');map.setLayoutProperty('ref','visibility',k==='sat'?'visible':'none');map.setLayoutProperty('topo','visibility',k==='map'?'visible':'none');});
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.l;ON[k]=ON[k]?0:1;b.classList.toggle('off',!ON[k]);vis()});
+const panel=document.getElementById('panel');
+document.getElementById('close').onclick=()=>panel.classList.add('closed');
+document.getElementById('tog').onclick=()=>panel.classList.remove('closed');
+const cap=document.getElementById('cap'),play=document.getElementById('play');let touring=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function stopTour(){if(!touring)return;touring=0;play.querySelector('span').textContent='Tour abspielen';cap.classList.remove('on')}
+async function tour(){if(touring){stopTour();return}touring=1;play.querySelector('span').textContent='Tour stoppen';popup.remove();
+ overview(2000);await wait(2100);if(!touring)return;
+ await drawAll();if(!touring)return;
+ for(const s of STOPS.filter(x=>!x.gap)){if(!touring)return;cap.innerHTML='<b>'+esc(s.name)+'</b>'+esc(s.d)+(s.hotel?' · '+esc(s.hotel.name):'');cap.classList.add('on');selectStop(s.id,4200);await wait(4600);if(!touring)return;
+  map.easeTo({bearing:map.getBearing()+40,duration:3500,easing:t=>t});if(s.hotel&&!s.hotel.open)openCard(s.hotel,'Unterkunft · '+s.d);await wait(3600);popup.remove();}
+ cap.classList.remove('on');overview(3000);stopTour();}
+play.onclick=tour;
+}
+</script>
+</body>
+</html>
